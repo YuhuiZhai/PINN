@@ -39,7 +39,7 @@ def residual_conservation(model, config, x):
     q = float(config['q'])
     F = rho * v 
     divF = div_vector(F, x).reshape(-1, 1) 
-    res = (divF**2).mean()
+    res = (divF**2/(rho+1e-8)).mean()
     return res, divF
     
 def residual_customer(model, config, x):
@@ -124,7 +124,9 @@ def residual_vanish(model, config, x):
         V = torch.linalg.norm(v, dim=1, keepdim=True)
         return ((V - 1)**2).mean()
     else:
-        return ((rho)**2).mean()
+        # dome 
+        q_in = float(config['q'])
+        return ((rho/(q_in + 1e-8))**2).mean()
 
 def residual_regular(model, config, x):
     x = x.requires_grad_(True)

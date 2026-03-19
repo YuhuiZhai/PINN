@@ -4,7 +4,7 @@ from pinn.default.default import *
 
 
 if __name__ == '__main__':
-    samplers = get_default_samplers(mode='para')
+    samplers = get_default_samplers(mode='dome')
     # print(samplers['cus'].r_inner)
     s_cus = samplers['cus'].sample(n=10000)
 

@@ -47,9 +47,6 @@ def get_default_PINN(mode='dome', config=None):
         fourier_dim=config['fourier_dim'], fourier_sigma=config['fourier_sigma'],
         output_transform=transform(config),
         device=get_default_device(),
-        Lx = config['para_width']/2,
-        Ly = config['para_height'],
-        Lz = config['para_zmax'], 
     )
     return net
 
@@ -73,22 +70,11 @@ def get_default_samplers(mode='dome', cfg=None):
         s_dep = DepotBoundarySampler(cfg_)
         s_cus = CustomerBoundarySampler(cfg)
         s_sur = DomeSurfaceBoundarySampler(cfg)
-        s_rad = RADSampler(
-            bounds=[(-r_outer, r_outer), (-r_outer, r_outer), (0, r_outer)],
-            grid_shape=(40, 40, 20),
-            uniform_sample_fn=uniform_sample,
-            loss_fn=residual_conservation,
-            device=get_default_device(),
-            jitter_frac=0.35,   # spread around selected cells
-            topk_frac=0.10,     # focus on top 10% cells
-            mix_adaptive=0.50,  # 50% adaptive, 50% uniform
-        )
         return {
             'int': s_int, 
             'dep': s_dep, 
             'cus': s_cus, 
             'van': s_sur,
-            'rad': s_rad, 
         }
     
     elif mode == 'para':

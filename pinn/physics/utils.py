@@ -160,19 +160,15 @@ def transform_dome(config):
     def transform_(x, y):
         # factorized eikonal
         eps = 1e-6
-        r = torch.linalg.norm(x, dim = 1).clamp_min(eps) 
-       
-        u0 = smooth_relu(r - r_inner, beta=50.0)        
-        # tau = 1.0 + F.softplus(y[:, 0])                 
-        tau = torch.exp(0.1 * y[:, 0])          
-        u = u0 * tau
+        r = torch.sqrt((x * x).sum(dim=1) + eps * eps)
+        # u0 = smooth_relu(r - x.news_tensor(r_inner), beta=50.0)
+        u0 = r - r_inner + eps
+        # tau = torch.exp(x.new_tensor(0.8) * y[:, 0])
+        tau = 0.1 * F.softplus(y[:, 0])
+        u = u0 + tau 
         
         if config['out_dim'] == 1:
             return u.reshape(-1, 1)
-        
-        # larger k means thiner zero density shell
-        # k = 1
-        # gate = 1 - torch.exp(-k*(r_outer-r).clamp(min=0)/r_outer)  
         
         elif config['out_dim'] == 4:
             v_dir = F.normalize(y[:, 1:], dim=1, eps=eps)
@@ -181,9 +177,8 @@ def transform_dome(config):
             v = v_dir * V[:, None]   
             return torch.cat([u[:, None], v], dim=1)
                   
-        else:         
+        elif config['out_dim'] == 2:         
             rho_raw = y[:, 1]
-
             k_r = 15
             k_r = torch.tensor(k_r, device=x.device, dtype=x.dtype)
             alpha_z = 100
@@ -196,14 +191,13 @@ def transform_dome(config):
             
             # rho = gate * torch.sigmoid(rho_raw + eps)
             
-            if config['out_dim'] == 2:
-                return torch.cat([u[:, None], rho[:, None]], dim=1)
+            return torch.cat([u[:, None], rho[:, None]], dim=1)
             
-            else:
-                # normalize the velocity vector
-                v_dir = F.normalize(y[:, 2:5], dim=1, eps=eps)
-                v = v_dir * speed_scale(config, rho).unsqueeze(1)
-                return torch.cat([u[:, None], rho[:, None], v], dim=1)
+        else:
+            rho = torch.sigmoid(y[:, 1]) * 0.5
+            v_dir = F.normalize(y[:, 2:5], dim=1, eps=eps)
+            v = v_dir * speed_scale(config, rho).unsqueeze(1)
+            return torch.cat([u[:, None], rho[:, None], v], dim=1)
 
     return transform_
 
@@ -347,7 +341,6 @@ def get_rho_and_v(model, config, x, u, eps_grad=1e-3, epsV=1e-4):
 def speed_scale(config, rho):
     a = float(config["a"])
     b = float(config["b"])
-    rho_mag = float(config["rho_mag"])
     # stable: 1/(1+exp(a*rho-a*b)) == sigmoid(a*(b-rho))
     return torch.sigmoid(a * (b - rho)) 
 

@@ -1,4 +1,4 @@
-from pinn.train.train import train
+from pinn.train.train_para import train
 from pinn.default.default import *
 from pinn.tests.test_speedscale import test_rho_v_q 
 from runs.test_group import get_fix_h_var_q_group
